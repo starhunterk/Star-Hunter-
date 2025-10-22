@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة صائد النجوم</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #1a1a2e;
+            color: #fff;
+            font-family: 'Cairo', sans-serif;
+            overflow: hidden;
+            flex-direction: column;
+        }
+
+        .high-score-display {
+            position: absolute;
+            top: 50px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #e67e22;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+
+        .game-container {
+            position: relative;
+            background-color: #0f0f1b;
+            border: 4px solid #4a4a6a;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            max-width: 95%;
+            width: 500px;
+            height: 600px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            margin-top: 100px;
+        }
+
+        canvas {
+            background-color: transparent;
+            width: 100%;
+            height: 100%;
+        }
+
+        .ui-container {
+            position: absolute;
+            top: 20px;
+            width: calc(100% - 40px);
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .lives-container {
+            font-size: 1.5rem;
+            color: #e74c3c;
+        }
+
+        .message-box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 20px 40px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #fff;
+            backdrop-filter: blur(5px);
+            transition: opacity 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .message-box h2 {
+            margin: 0;
+            font-size: 2.5rem;
+            color: #fff;
+            margin-bottom: 15px;
+        }
+
+        /* General button style */
+        .styled-button {
+            margin-top: 15px;
+            padding: 12px 28px;
+            border: 2px solid transparent;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            font-family: 'Cairo', sans-serif;
+            margin-bottom: 10px;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .styled-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            transition: all 0.3s ease-in-out;
+            border-radius: 8px;
+        }
+
+        /* Specific button colors and effects */
+        .start-button {
+            background-image: linear-gradient(45deg, #6a11cb 0%, #2575fc 100%);
+        }
+
+        .difficulty-button {
+            background-color: #555;
+            background-image: linear-gradient(45deg, #1f4037 0%, #99f2c8 100%);
+        }
+
+        .developer-accounts-button {
+            background-color: #0088cc;
+            background-image: linear-gradient(45deg, #0088cc 0%, #5d9cec 100%);
+        }
+        
+        .back-button {
+            background-image: linear-gradient(45deg, #333 0%, #666 100%);
+        }
+
+        .styled-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+            border: 2px solid #fff;
+        }
+
+        .styled-button:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Accounts container */
+        .accounts-container, .difficulty-container {
+            margin-top: 20px;
+            text-align: right;
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .back-button {
+            background-color: #555;
+        }
+
+        .account-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+            font-size: 1.2rem;
+            direction: ltr;
+        }
+
+        .account-item img {
+            width: 32px;
+            height: 32px;
+        }
+
+        .difficulty-container .styled-button {
+            width: 70%;
+        }
+
+        /* Flexbox for main buttons */
+        #mainButtons {
+            display: flex;
+            flex-direction: row; /* Changed from column to row */
+            gap: 15px; /* Added spacing between buttons */
+            align-items: center;
+        }
+
+        /* Developer info styling */
+        .developer-info {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            font-size: 0.9rem;
+            color: #ccc;
+            opacity: 0.8;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="high-score-display">
+        <span>أعلى نقاط:</span>
+        <span id="highScore">000000</span>
+    </div>
+
+    <div class="game-container">
+        <div class="ui-container">
+            <span id="score">النقاط: 0</span>
+            <span id="lives-counter" class="lives-container"></span>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+        <div id="messageBox" class="message-box">
+            <h2 id="messageText"></h2>
+            
+            <div id="mainButtons">
+                <button id="showDifficultyButton" class="styled-button start-button">ابدأ اللعبة</button>
+                <button id="showAccountsButton" class="styled-button developer-accounts-button">حسابات المطور</button>
+            </div>
+            
+            <div id="difficultyContainer" class="difficulty-container">
+                <button id="easyButton" class="styled-button difficulty-button">سهل</button>
+                <button id="hardButton" class="styled-button difficulty-button">صعب</button>
+                <button id="veryHardButton" class="styled-button difficulty-button">صعب كلش</button>
+                <button id="backFromDifficulty" class="styled-button back-button">رجوع</button>
+            </div>
+
+            <div id="accountsContainer" class="accounts-container">
+                <div class="account-item">
+                    <span>@8e_5o</span>
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Instagram_logo_2016.svg/1200px-Instagram_logo_2016.svg.png" alt="Instagram">
+                </div>
+                <div class="account-item">
+                    <span>@f_4666</span>
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Telegram_logo.svg/1200px-Telegram_logo.svg.png" alt="Telegram">
+                </div>
+                <button id="backFromAccounts" class="styled-button back-button">رجوع</button>
+            </div>
+        </div>
+        <div class="developer-info"></div>
+    </div>
+
+    <script>
+        // Get references to DOM elements
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const livesCounter = document.getElementById('lives-counter');
+        const highScoreElement = document.getElementById('highScore');
+        const messageBox = document.getElementById('messageBox');
+        const messageText = document.getElementById('messageText');
+
+        // Main menu buttons
+        const mainButtons = document.getElementById('mainButtons');
+        const showDifficultyButton = document.getElementById('showDifficultyButton');
+        const showAccountsButton = document.getElementById('showAccountsButton');
+
+        // Difficulty buttons
+        const difficultyContainer = document.getElementById('difficultyContainer');
+        const easyButton = document.getElementById('easyButton');
+        const hardButton = document.getElementById('hardButton');
+        const veryHardButton = document.getElementById('veryHardButton');
+        const backFromDifficultyButton = document.getElementById('backFromDifficulty');
+
+        // Accounts buttons
+        const accountsContainer = document.getElementById('accountsContainer');
+        const backFromAccountsButton = document.getElementById('backFromAccounts');
+
+
+        // Game variables
+        let gameStarted = false;
+        let score = 0;
+        let lives = 0;
+        let highScore = 0;
+        let player = {
+            x: 0,
+            y: 0,
+            width: 70,
+            height: 10,
+            color: '#ffc107',
+            speed: 5
+        };
+        let stars = [];
+        const STAR_SIZE = 20;
+        const STAR_INTERVAL = 1000;
+        let STAR_SPEED = 2;
+        let lastStarTime = 0;
+        let touchX = null;
+
+        /**
+         * The main game loop that updates and renders the game state.
+         */
+        function gameLoop(timestamp) {
+            if (!gameStarted) {
+                return;
+            }
+
+            const deltaTime = timestamp - (gameLoop.lastTimestamp || timestamp);
+            gameLoop.lastTimestamp = timestamp;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawPlayer();
+
+            for (let i = stars.length - 1; i >= 0; i--) {
+                const star = stars[i];
+                star.y += star.speed * (deltaTime / 16.67);
+                drawStar(star);
+
+                if (
+                    star.y + star.radius >= player.y &&
+                    star.x >= player.x &&
+                    star.x <= player.x + player.width
+                ) {
+                    score += 10;
+                    scoreElement.textContent = `النقاط: ${score}`;
+                    stars.splice(i, 1);
+                }
+
+                if (star.y > canvas.height) {
+                    stars.splice(i, 1);
+                    lives--;
+                    updateLivesDisplay();
+                    if (lives <= 0) {
+                        endGame();
+                        return;
+                    }
+                }
+            }
+
+            if (timestamp - lastStarTime > STAR_INTERVAL) {
+                spawnStar();
+                lastStarTime = timestamp;
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+        gameLoop.lastTimestamp = 0;
+
+        function drawPlayer() {
+            ctx.beginPath();
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            ctx.closePath();
+        }
+
+        function drawStar(star) {
+            ctx.fillStyle = star.color;
+            ctx.beginPath();
+            ctx.moveTo(star.x, star.y - star.radius);
+            for (let i = 0; i < 5; i++) {
+                ctx.lineTo(
+                    star.x + star.radius * Math.sin((i * 72 + 18) * Math.PI / 180),
+                    star.y - star.radius * Math.cos((i * 72 + 18) * Math.PI / 180)
+                );
+                ctx.lineTo(
+                    star.x + star.radius * 0.4 * Math.sin((i * 72 + 54) * Math.PI / 180),
+                    star.y - star.radius * 0.4 * Math.cos((i * 72 + 54) * Math.PI / 180)
+                );
+            }
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function spawnStar() {
+            const star = {
+                x: Math.random() * (canvas.width - STAR_SIZE) + STAR_SIZE / 2,
+                y: -STAR_SIZE,
+                radius: STAR_SIZE / 2,
+                speed: STAR_SPEED,
+                color: `#${Math.floor(Math.random() * 16777215).toString(16)}`
+            };
+            stars.push(star);
+        }
+        
+        function updateLivesDisplay() {
+            let hearts = '';
+            for (let i = 0; i < lives; i++) {
+                hearts += '❤️';
+            }
+            livesCounter.textContent = hearts;
+        }
+
+        function updateHighScoreDisplay() {
+            const formattedScore = String(highScore).padStart(6, '0');
+            highScoreElement.textContent = formattedScore;
+        }
+
+        function loadHighScore() {
+            const savedHighScore = localStorage.getItem('starCatcherHighScore');
+            if (savedHighScore) {
+                highScore = parseInt(savedHighScore, 10);
+            }
+            updateHighScoreDisplay();
+        }
+
+        function saveHighScore() {
+            localStorage.setItem('starCatcherHighScore', highScore);
+        }
+
+        function startGame() {
+            messageBox.style.display = 'none';
+            score = 0;
+            lives = 3;
+            scoreElement.textContent = `النقاط: ${score}`;
+            updateLivesDisplay();
+            stars = [];
+            gameStarted = true;
+            lastStarTime = performance.now();
+            player.x = (canvas.width - player.width) / 2;
+            player.y = canvas.height - player.height - 10;
+            requestAnimationFrame(gameLoop);
+        }
+
+        function endGame() {
+            gameStarted = false;
+            messageText.textContent = `انتهت اللعبة! نقاطك: ${score}`;
+            messageBox.style.display = 'flex';
+            mainButtons.style.display = 'flex';
+            difficultyContainer.style.display = 'none';
+            accountsContainer.style.display = 'none';
+
+            if (score > highScore) {
+                highScore = score;
+                saveHighScore();
+                updateHighScoreDisplay();
+            }
+        }
+
+        function resizeCanvas() {
+            const container = document.querySelector('.game-container');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            player.x = (canvas.width - player.width) / 2;
+            player.y = canvas.height - player.height - 10;
+        }
+
+        // Event Listeners
+        window.addEventListener('load', () => {
+            loadHighScore();
+            resizeCanvas();
+            endGame();
+        });
+        window.addEventListener('resize', resizeCanvas);
+        
+        // Main menu
+        showDifficultyButton.addEventListener('click', () => {
+            mainButtons.style.display = 'none';
+            accountsContainer.style.display = 'none';
+            difficultyContainer.style.display = 'flex';
+            messageText.textContent = "اختر مستوى الصعوبة";
+        });
+
+        showAccountsButton.addEventListener('click', () => {
+            mainButtons.style.display = 'none';
+            difficultyContainer.style.display = 'none';
+            accountsContainer.style.display = 'flex';
+            messageText.textContent = "حسابات المطور";
+        });
+
+        // Difficulty selection
+        easyButton.addEventListener('click', () => {
+            STAR_SPEED = 2;
+            startGame();
+        });
+
+        hardButton.addEventListener('click', () => {
+            STAR_SPEED = 4;
+            startGame();
+        });
+
+        veryHardButton.addEventListener('click', () => {
+            STAR_SPEED = 6;
+            startGame();
+        });
+
+        // Back buttons
+        backFromDifficultyButton.addEventListener('click', () => {
+            difficultyContainer.style.display = 'none';
+            mainButtons.style.display = 'flex';
+            messageText.textContent = "لعبة صائد النجوم";
+        });
+
+        backFromAccountsButton.addEventListener('click', () => {
+            accountsContainer.style.display = 'none';
+            mainButtons.style.display = 'flex';
+            messageText.textContent = "لعبة صائد النجوم";
+        });
+
+        // Game controls
+        canvas.addEventListener('mousemove', (e) => {
+            if (gameStarted) {
+                const rect = canvas.getBoundingClientRect();
+                player.x = e.clientX - rect.left - player.width / 2;
+                if (player.x < 0) player.x = 0;
+                if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+            }
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (gameStarted && e.touches.length > 0) {
+                const rect = canvas.getBoundingClientRect();
+                player.x = e.touches[0].clientX - rect.left - player.width / 2;
+                if (player.x < 0) player.x = 0;
+                if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (gameStarted) {
+                if (e.key === 'ArrowLeft' || e.key === 'a') {
+                    player.x -= player.speed * 2;
+                } else if (e.key === 'ArrowRight' || e.key === 'd') {
+                    player.x += player.speed * 2;
+                }
+                if (player.x < 0) player.x = 0;
+                if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+            }
+        });
+    </script>
+</body>
+</html>
